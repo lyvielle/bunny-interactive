@@ -10,6 +10,7 @@ services:
       REMEMBER_KEY: ${REMEMBER_KEY:-}  # optional Fernet key; empty = generated in the data volume
       DATA_DIR: /data
       STRICT_NAMES: ${STRICT_NAMES:-1}
+      MAX_NAME_LENGTH: ${MAX_NAME_LENGTH:-100}
       VERIFY_TLS: ${VERIFY_TLS:-1}
       DOWNLOAD_ENABLED: ${DOWNLOAD_ENABLED:-0}  # dev feature: 1 shows the "Download to server" switch
       DOWNLOAD_PATH: ${DOWNLOAD_PATH:-/download}

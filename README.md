@@ -65,6 +65,7 @@ For development use. Set `DOWNLOAD_ENABLED=1` and a "Download to server" switch 
 | `DOWNLOAD_ENABLED` | `0` | Set `1` to show the "Download to server" switch (also requires `DOWNLOAD_PATH` to exist and be writable). |
 | `DOWNLOAD_PATH` | `/download` | Target folder inside the container for "Download to server". |
 | `STRICT_NAMES` | `1` | Force ASCII file names on upload and rename (`0` disables). |
+| `MAX_NAME_LENGTH` | `100` | Upload names longer than this many bytes are shortened (extension kept, short hash added). `0` disables. The server fails above 111 bytes. |
 | `VERIFY_TLS` | `1` | Verify the Bunny server's TLS certificate (`0` disables; avoid). |
 
 ## Repository layout
@@ -98,6 +99,7 @@ Public: `/login`, `/register`, `/manifest.webmanifest`, `/sw.js`, `/offline`, ic
 - Single worker, sessions in memory: a restart ends all sessions (stay-signed-in users are logged in again automatically). Entries in `SESS` are only removed on logout or a failed refresh, so they accumulate slowly.
 - File names with non-ASCII characters (emoji, Cyrillic) cannot be downloaded from the upstream server (Kestrel rejects non-ASCII response headers). The client therefore sanitizes new names, shows a warning badge on existing ones and suggests a rename. This is a workaround for a server bug, not a fix.
 - The publish "end time" does not work upstream (the server's model uses the JSON key `accessStartTime`; the client sends that key). Treated as a dead feature.
+- The server stores uploads under the hex of the encrypted file name and fails on names over 111 bytes (`PathTooLongException`). Uploads over `MAX_NAME_LENGTH` are saved under a shortened name (`<start>~<hash>.ext`); the UI shows the new name. Renaming to a longer name is not guarded.
 - No folders; the Bunny server has a flat file list.
 - No automated tests are included. Dependencies are not pinned.
 - Seeking in videos re-reads the file from the start (no upstream range support).

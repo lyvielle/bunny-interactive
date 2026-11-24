@@ -62,6 +62,26 @@ def safe_name(name):
     return "file" + s if not s or s.startswith(".") else s
 
 
+# The server stores uploads under hex(AES-padded file name) in a temp folder; with a 255-char file system limit
+# that allows at most 111 bytes (2 * 16 * (n // 16 + 1) <= 255). Longer names fail with PathTooLongException.
+MAX_NAME_LENGTH = int(os.environ.get("MAX_NAME_LENGTH", "100"))  # bytes; 0 disables
+
+
+def fit_name(name):
+    """Shorten names over MAX_NAME_LENGTH bytes: keep the extension, add a short hash so names stay unique."""
+    if not MAX_NAME_LENGTH or len(name.encode()) <= MAX_NAME_LENGTH:
+        return name
+    stem, dot, ext = name.rpartition(".")
+    if not dot or not stem or len(ext) > 12 or " " in ext:
+        stem, ext = name, ""
+    else:
+        ext = "." + ext
+    tag = "~" + hashlib.sha1(name.encode()).hexdigest()[:6]
+    room = max(MAX_NAME_LENGTH - len(ext.encode()) - len(tag), 1)
+    stem = stem.encode()[:room].decode("utf-8", "ignore").rstrip(" .")
+    return (stem or "file") + tag + ext
+
+
 def reason(r):
     try:
         try:
@@ -1182,6 +1202,7 @@ def upload():
         return "Missing file name", 400
     if STRICT_NAMES and not name.isascii():
         name = safe_name(name)
+    name = fit_name(name)
     boundary = secrets.token_hex(16)
     ascii_name = name.encode("ascii", "replace").decode().replace('"', "_")
     head = (f'--{boundary}\r\nContent-Disposition: form-data; name="file"; filename="{ascii_name}"; '

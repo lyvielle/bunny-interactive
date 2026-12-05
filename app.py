@@ -720,9 +720,9 @@ i.type='hidden';i.name='names';i.value=JSON.stringify(sel.map(r=>r.dataset.fn));
 let busy=false;
 async function bulkSrv(sel){if(busy)return;busy=true;E('bdel').disabled=E('bdl').disabled=true;const fail=[];
 for(let i=0;i<sel.length;i++){const n=sel[i].dataset.fn;bcnt.textContent='Saving '+(i+1)+' of '+sel.length+' on server...';
-try{const x=await fetch('/download-local?name='+encodeURIComponent(n),{method:'POST'});
+try{let x;for(let t=0;;t++){try{x=await fetch('/download-local?name='+encodeURIComponent(n),{method:'POST'});break}catch(e){if(t)throw e}}
 if(x.status==401){location='/files';return}
-if(!x.ok)fail.push(n+': '+(await x.text()||'failed'))}catch(e){fail.push(n+': failed')}}
+if(!x.ok)fail.push(n+': '+(await x.text()||'failed'))}catch(e){fail.push(n+': connection to Bunny Interactive lost')}}
 busy=false;E('bdel').disabled=E('bdl').disabled=false;
 if(fail.length){alert('Could not save '+fail.length+' file(s) on the server: '+fail.join(' | '));updateBulk()}
 else{bcnt.textContent='Saved '+sel.length+' on server';setTimeout(updateBulk,2000)}}
@@ -993,24 +993,33 @@ def download_local():
     dest = os.path.join(DOWNLOAD_PATH, os.path.basename(name.replace("\\", "/")))
     if os.path.basename(dest) in ("", ".", ".."):
         return "Invalid file name", 400
+    tmp = f"{dest}.{secrets.token_hex(4)}.part"  # unique, so a repeated request never writes into the same file
     try:
-        r = api("GET", "/api/download", headers={H_FILENAME: name}, stream=True, timeout=(30, None))
-    except AuthError:
-        return "", 401
-    if not r.ok:
-        return reason_for(r, name), 502
-    tmp = dest + ".part"
-    try:
-        with open(tmp, "wb") as fh:
-            for chunk in r.iter_content(65536):
-                fh.write(chunk)
+        for attempt in range(3):  # the server sometimes aborts a download midway; start over (no range support)
+            try:
+                r = api("GET", "/api/download", headers={H_FILENAME: name}, stream=True, timeout=(30, None))
+            except AuthError:
+                return "", 401
+            if not r.ok:
+                return reason_for(r, name), 502
+            try:
+                with open(tmp, "wb") as fh:
+                    for chunk in r.iter_content(65536):
+                        fh.write(chunk)
+                break
+            except requests.RequestException:
+                if attempt == 2:
+                    raise
+            finally:
+                r.close()
         os.replace(tmp, dest)
     except Exception as e:
+        return f"Save failed: {e}", 500
+    finally:
         try:
-            os.remove(tmp)
+            os.remove(tmp)  # leftover of a failed attempt; gone after a successful replace
         except OSError:
             pass
-        return f"Save failed: {e}", 500
     return {"saved": dest, "size": os.path.getsize(dest)}
 
 

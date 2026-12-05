@@ -91,7 +91,7 @@ Public: `/login`, `/register`, `/manifest.webmanifest`, `/sw.js`, `/offline`, ic
 - **No CSRF tokens.** `/logout` is a plain GET, so a cross-site link can log a user out. Protection for the rest relies on `SameSite=Lax` cookies and on state-changing endpoints being POST requests, most of them requiring custom headers (`X-File-Name` and similar). There is no rate limiting or lockout on login.
 - **Previews** are served by `/stream` with `X-Content-Type-Options: nosniff` and `Content-Security-Policy: sandbox`. Templates are rendered with Jinja autoescaping.
 - **Open redirect guard**: the `next` parameter after login only accepts same-site paths.
-- **"Download to server"** (off unless `DOWNLOAD_ENABLED=1`) writes with the container user's permissions, reduces the name to its base file name (no path traversal), and overwrites an existing file of the same name. Any logged-in user can trigger it, so mount the folder only on a trusted single-user deployment.
+- **"Download to server"** (off unless `DOWNLOAD_ENABLED=1`) writes with the container user's permissions, reduces the name to its base file name (no path traversal), and overwrites an existing file of the same name. If the Bunny server breaks off a download midway, the save is retried from the start (3 attempts). Any logged-in user can trigger it, so mount the folder only on a trusted single-user deployment.
 - Uploads have no size limit in this app.
 
 ## Limitations

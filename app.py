@@ -491,7 +491,7 @@ FILES = """<div id=prog><i id=bar></i></div>
 {% if local_dl() %}<label class="sel tog" title="Downloads are saved on the server instead of this device"><span>Download to server</span><input type=checkbox id=ldt class=sw></label>{% endif %}
 <button class="btn ghost sm" id=rs hidden>Reset</button></div>
 <div class=info-line><span class=sall><input type=checkbox id=sa title="Select all"><span id=cnt>{{files|length}} files</span></span><span id=st></span>
-<div class=rt><button class="btn ghost sm" id=selbtn title="Select files"><svg viewBox="0 0 24 24">{{icons.select|safe}}</svg><span id=sbl>Select</span></button>
+<div class=rt><button class="btn ghost sm" id=selbtn title="Select files (Shift+click to select a range)"><svg viewBox="0 0 24 24">{{icons.select|safe}}</svg><span id=sbl>Select</span></button>
 <div class=seg><button id=vl title=List class=on><svg viewBox="0 0 24 24">{{icons.list|safe}}</svg></button><button id=vg title=Grid><svg viewBox="0 0 24 24">{{icons.grid|safe}}</svg></button></div></div></div>
 <div class=list>{% for f in files %}
 <div class="row{% if f.pv %} pv{% endif %}" data-i="{{loop.index0}}" data-fn="{{f.name}}" data-pv="{{f.pv}}" data-name="{{f.name|lower}}" data-size="{{f.bytes}}" data-time="{{f.time}}"{% if f.hid %} data-hid=1{% endif %}{% if f.bad %} data-bad=1 data-safe="{{f.safe}}"{% endif %}{% if f.pub %} data-pub='{{f.pub|tojson}}'{% endif %}><input type=checkbox class=rsel onchange="updateBulk()" aria-label="Select file">
@@ -622,9 +622,17 @@ pvt.textContent=n;pvm.replaceChildren(e);pvOpen(n);pv.hidden=false}
 function pvRow(b){const r=b.closest('.row');view(r.dataset.fn,r.dataset.pv)}
 function closePv(){pv.hidden=true;const e=pvm.firstChild;if(e&&e.pause){e.pause();e.removeAttribute('src');e.load()}pvm.replaceChildren()}
 pv.onclick=e=>{if(e.target==pv)closePv()};document.getElementById('pvx').onclick=closePv;
-list.addEventListener('click',e=>{if(e.target.closest('.act,.ren,.pbadge,.rsel'))return;const r=e.target.closest('.row');if(!r)return;
-if(selMode){const c=r.querySelector('input.rsel');c.checked=!c.checked;updateBulk();return}
-if(r.classList.contains('pv'))view(r.dataset.fn,r.dataset.pv)});
+// selection: click toggles a row in select mode; Shift+click (desktop) enters select mode and sets the whole range since the last clicked row
+let anchor=null;
+list.addEventListener('mousedown',e=>{if(e.shiftKey)e.preventDefault()});  // no text selection on Shift+click
+list.addEventListener('click',e=>{if(e.target.closest('.act,.ren,.pbadge'))return;const r=e.target.closest('.row');if(!r)return;
+const c=r.querySelector('input.rsel'),box=e.target==c;
+if(!selMode&&!e.shiftKey){if(r.classList.contains('pv'))view(r.dataset.fn,r.dataset.pv);return}
+if(!selMode)setSelMode(true);
+if(!box)c.checked=!c.checked;  // a click on the checkbox itself has already toggled it
+if(e.shiftKey&&anchor&&anchor!=r&&!anchor.hidden){const vis=[...list.querySelectorAll('.row:not([hidden])')],a=vis.indexOf(anchor),b=vis.indexOf(r);
+vis.slice(Math.min(a,b),Math.max(a,b)+1).forEach(x=>{x.querySelector('input.rsel').checked=c.checked})}
+anchor=r;updateBulk()});
 const BASE={{base|tojson}},pb=document.getElementById('pb'),mn=document.getElementById('menu'),E=id=>document.getElementById(id);
 let pbRow=null;const ts=s=>(s||'').slice(0,16).replace('T',' ');
 function pubUrl(p){return BASE+(p.pw?'file/protected/access?id=':'file?id=')+encodeURIComponent(p.id)}
@@ -698,7 +706,7 @@ function updateBulk(){const n=selRows().length,vis=rows.filter(r=>!r.hidden).len
 bulk.hidden=n==0||mode!='list';bcnt.textContent=n+' selected';
 sa.hidden=!selMode||mode!='list';sa.checked=n>0&&n==vis;sa.indeterminate=n>0&&n<vis;selbtn.hidden=mode!='list';
 document.body.classList.toggle('bulkon',!bulk.hidden);document.body.classList.toggle('selmode',selMode&&mode=='list')}
-function setSelMode(on){selMode=on;if(!on)sels.forEach(c=>{c.checked=false});selbtn.classList.toggle('on',on);
+function setSelMode(on){selMode=on;anchor=null;if(!on)sels.forEach(c=>{c.checked=false});selbtn.classList.toggle('on',on);
 document.getElementById('sbl').textContent=on?'Done':'Select';updateBulk()}
 selbtn.onclick=()=>setSelMode(!selMode);
 sa.onchange=()=>{rows.forEach((r,i)=>{sels[i].checked=sa.checked&&!r.hidden});updateBulk()};

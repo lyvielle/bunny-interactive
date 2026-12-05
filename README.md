@@ -4,7 +4,7 @@
 
 A small web client (Flask, one Python file, Docker) for a private ASP.NET file server called Bunny. It replaces the original Windows WPF client, which can no longer be maintained or run here. It is a thin proxy and UI: it holds no files of its own and talks to the Bunny server's HTTP API on behalf of the logged-in browser.
 
-Features: register / login, file list with search, filters and sort, upload (drag and drop and PWA share target), download, rename, delete, media preview, paged gallery grid, bulk select with streamed ZIP download and bulk delete, publish / unpublish public links (optional password), optional "stay signed in", installable PWA.
+Features: register / login, file list with search, filters and sort, upload (drag and drop and PWA share target), download, rename, delete, media preview, paged gallery grid, bulk select (Shift+click selects a range) with streamed ZIP download and bulk delete, publish / unpublish public links (optional password), optional "stay signed in", installable PWA.
 
 ## Architecture
 

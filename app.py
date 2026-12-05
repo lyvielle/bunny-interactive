@@ -705,10 +705,19 @@ sa.onchange=()=>{rows.forEach((r,i)=>{sels[i].checked=sa.checked&&!r.hidden});up
 function clearSel(){sels.forEach(c=>{c.checked=false});updateBulk()}
 E('bx').onclick=clearSel;E('bdl').onclick=()=>bulkDl();E('bdel').onclick=()=>bulkDel();
 function bulkDl(){const sel=selRows();if(!sel.length)return;
+if(toSrv){bulkSrv(sel);return}
 if(sel.length==1){location.href='/download?name='+encodeURIComponent(sel[0].dataset.fn);return}
 const fm=document.createElement('form'),i=document.createElement('input');fm.method='post';fm.action='/bulk-download';
 i.type='hidden';i.name='names';i.value=JSON.stringify(sel.map(r=>r.dataset.fn));fm.append(i);document.body.append(fm);fm.submit();fm.remove()}
 let busy=false;
+async function bulkSrv(sel){if(busy)return;busy=true;E('bdel').disabled=E('bdl').disabled=true;const fail=[];
+for(let i=0;i<sel.length;i++){const n=sel[i].dataset.fn;bcnt.textContent='Saving '+(i+1)+' of '+sel.length+' on server...';
+try{const x=await fetch('/download-local?name='+encodeURIComponent(n),{method:'POST'});
+if(x.status==401){location='/files';return}
+if(!x.ok)fail.push(n+': '+(await x.text()||'failed'))}catch(e){fail.push(n+': failed')}}
+busy=false;E('bdel').disabled=E('bdl').disabled=false;
+if(fail.length){alert('Could not save '+fail.length+' file(s) on the server: '+fail.join(' | '));updateBulk()}
+else{bcnt.textContent='Saved '+sel.length+' on server';setTimeout(updateBulk,2000)}}
 async function bulkDel(){if(busy)return;const sel=selRows();if(!sel.length)return;
 if(!confirm('Delete '+sel.length+(sel.length==1?' file':' files')+'? This cannot be undone.'))return;
 busy=true;E('bdel').disabled=E('bdl').disabled=true;const fail=[];

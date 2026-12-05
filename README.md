@@ -49,7 +49,7 @@ Generate a Fernet key (optional): `python -c "from cryptography.fernet import Fe
 
 ### Optional: "Download to server"
 
-For development use. Set `DOWNLOAD_ENABLED=1` and a "Download to server" switch appears in the filters (it also needs `DOWNLOAD_PATH` to exist and be writable). While it is on, the normal Download buttons save the file into that folder on the server instead of downloading to the browser. Compose always bind-mounts `./download` at `DOWNLOAD_PATH`; the folder stays empty unless the feature is enabled. With `DOWNLOAD_ENABLED=0` (default) the switch is not shown and the endpoint returns 404.
+For development use. Set `DOWNLOAD_ENABLED=1` and a "Download to server" switch appears in the filters (it also needs `DOWNLOAD_PATH` to exist and be writable). While it is on, the normal Download buttons (including the bulk Download of selected files) save into that folder on the server instead of downloading to the browser. Compose always bind-mounts `./download` at `DOWNLOAD_PATH`; the folder stays empty unless the feature is enabled. With `DOWNLOAD_ENABLED=0` (default) the switch is not shown and the endpoint returns 404.
 
 ## Environment variables
 

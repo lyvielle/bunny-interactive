@@ -30,3 +30,6 @@ venv/
 .vscode/
 .DS_Store
 Thumbs.db
+
+# local tooling
+.playwright-mcp/

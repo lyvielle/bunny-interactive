@@ -519,7 +519,7 @@ FILES = """<div id=prog><i id=bar></i></div>
 </div></div>
 <div id=pb hidden><div class="pvbox dlg"><div class=pvbar><span id=pbt></span><button class="btn ghost sm" id=pbx title=Close><svg viewBox="0 0 24 24">{{icons.x|safe}}</svg></button></div>
 <div class=pbody>
-<div id=pblink hidden><div class=lbl>Public link</div><div class=linkrow><input id=pburl readonly><button class="btn ghost" id=pbcp title=Copy onclick="pubCopy()"><svg viewBox="0 0 24 24">{{icons.copy|safe}}</svg></button></div><div class=hint id=pbinfo></div></div>
+<div id=pblink hidden><div class=lbl>Public link</div><div class=linkrow><input id=pburl readonly><button class="btn ghost" id=pbcp title=Copy onclick="pubCopy()"><svg viewBox="0 0 24 24">{{icons["copy"]|safe}}</svg></button></div><div class=hint id=pbinfo></div></div>
 <label class=chk><input type=checkbox id=pbmime>Show media in a viewer on the public page</label>
 <label class=chk><input type=checkbox id=pbname>Serve the original file name</label>
 <label class=chk><input type=checkbox id=pbexp onchange=pbSync()>Time limit</label>
@@ -575,7 +575,7 @@ function gl(t){if(t.m||t.dataset.bad)return;const k=t.dataset.pv,u='/stream?name
 if(k=='image'){m=new Image();m.decoding='async';m.src=u}
 else{m=document.createElement('video');m.muted=true;m.playsInline=true;m.preload='metadata';m.src=u+'#t=0.1'}
 m.style.opacity=0;m.onload=m.onloadeddata=()=>{m.style.opacity=1};
-m.onerror=()=>{gu(t);t.classList.add('bad')};t.classList.remove('bad');t.prepend(m);t.m=m}
+m.onerror=()=>{gu(t);t.classList.add('bad')};t.classList.remove('bad');t.querySelector('.ph').after(m);t.m=m}  // above the placeholder icon, below badge and caption
 function gu(t){const m=t.m;if(!m)return;m.onerror=m.onload=m.onloadeddata=null;m.removeAttribute('src');if(m.load)m.load();m.remove();t.m=null}
 document.querySelectorAll('.tile').forEach(t=>io.observe(t));
 grid.addEventListener('click',e=>{const t=e.target.closest('.tile');if(t&&!e.target.closest('.pbadge'))view(t.dataset.fn,t.dataset.pv)});
